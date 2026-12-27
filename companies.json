@@ -2,7 +2,7 @@
   "countries": ["US"],
   "companies": [
     {"name":"Disney","group":"Studios & streaming","star":true,"ats":"disney","url":"https://www.disneycareers.com"},
-    {"name":"Netflix","group":"Studios & streaming","star":true,"ats":"eightfold","host":"explore.jobs.netflix.net","domain":"netflix.com"},
+    {"name":"Netflix","group":"Studios & streaming","star":true,"ats":"eightfold","host":"explore.jobs.netflix.net","domain":"netflix.com","cloud":true},
     {"name":"NBCUniversal","group":"Studios & streaming","star":true,"ats":"smartrecruiters","id":"NBCUniversal3"},
     {"name":"Warner Bros. Discovery","group":"Studios & streaming","star":true,"ats":"workday","tenant":"warnerbros","dc":"wd5","site":"global"},
     {"name":"Paramount","group":"Studios & streaming","star":true,"ats":"sitemap","url":"https://careers.paramount.com"},
