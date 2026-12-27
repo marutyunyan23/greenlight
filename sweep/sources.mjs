@@ -30,10 +30,15 @@ export function slowDown(lane, retryAfter, sentAt) {
   lane.next = Math.max(lane.next, Date.now() + pause);
 }
 
+// With SWEEP_SECONDS set, stop asking once time is up, so whatever was read still gets saved.
+const started = Date.now();
+const outOfTime = at => process.env.SWEEP_SECONDS && at - started > process.env.SWEEP_SECONDS * 1000;
+
 async function get(url, opts = {}, tries = 3) {
   const lane = laneFor(url); let refused = 0;
+  const checkTime = () => { if (outOfTime(Math.max(Date.now(), lane.next))) throw Object.assign(new Error('ran out of time'), { final: true }); };
   for (let i = 1; ;) {
-    await turn(lane);
+    checkTime(); await turn(lane); checkTime();
     if (lane.closed) throw Object.assign(new Error('HTTP 429'), { final: true });
     const sentAt = Date.now();
     try {
@@ -139,7 +144,7 @@ async function workdayLight(c, keep, known) {
   return { listed: all.length, jobs, note: [all.length >= 100 && '100 at most', unread && `${unread} new left for next time`].filter(Boolean).join(', ') };
 }
 
-async function workday(c, keep, known) {
+async function workday(c, keep, known = []) {
   if (process.env.LIGHT_WORKDAY) return workdayLight(c, keep, known);
   const base = `https://${c.tenant}.${c.dc}.myworkdayjobs.com/wday/cxs/${c.tenant}/${c.site}`;
   const page = offset => json(`${base}/jobs`, post({ limit: 20, offset, searchText: '', appliedFacets: {} }));
@@ -148,7 +153,12 @@ async function workday(c, keep, known) {
   const rest = await pool(offsets, 3, page);
   const seen = new Map();
   for (const j of [first, ...rest].flatMap(p => p.jobPostings || [])) if (j.externalPath) seen.set(j.externalPath, j);
-  const jobs = await details([...seen.values()].filter(j => keep(j.title)), j => workdayDetail(base, j.externalPath));
+  // Only open jobs we don't already have.
+  const have = new Map(known.map(j => [tail(j.url), j]));
+  const jobs = await details([...seen.values()].filter(j => keep(j.title)), async j => {
+    const old = have.get(tail(j.externalPath));
+    return old && old.title === j.title.replace(/\s+/g, ' ').trim() ? { reuse: old, seen: true } : workdayDetail(base, j.externalPath);
+  });
   return { listed: seen.size, jobs };
 }
 

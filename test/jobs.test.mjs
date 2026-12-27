@@ -142,3 +142,19 @@ test('people searches and interview prep use only what is known', () => {
   const bare = interviewPrompt({ title: 'Analyst', company: 'Disney' });
   assert.ok(bare.includes('Ask me to paste it') && !/undefined|MY NOTES|SKILLS IT/.test(bare));
 });
+
+test('Workday reuses jobs it already has, and stops when time is up', async () => {
+  const real = globalThis.fetch, asked = [];
+  globalThis.fetch = async u => { asked.push(u); return Response.json(u.endsWith('/jobs')
+    ? { total: 2, jobPostings: [{ title: 'Financial Analyst', externalPath: '/job/LA/Financial-Analyst_R1' }, { title: 'Accountant', externalPath: '/job/LA/Accountant_R2' }] }
+    : { jobPostingInfo: { jobReqId: 'R2', title: 'Accountant', externalUrl: 'https://z.wd1.myworkdayjobs.com/S/job/LA/Accountant_R2', location: 'Los Angeles, CA', jobDescription: 'x' } }); };
+  const c = { tenant: 'z', dc: 'wd1', site: 'S' }, known = [{ id: 'z:R1', title: 'Financial Analyst', url: 'https://z.wd1.myworkdayjobs.com/S/job/LA/Financial-Analyst_R1' }];
+  // Another test closed the shared Workday queue, so load a fresh copy of the readers.
+  const fresh = (await import('../sweep/sources.mjs?fresh')).SOURCES;
+  try {
+    const r = await fresh.workday(c, () => true, known);
+    assert.equal(asked.length, 2); assert.equal(r.jobs[0].reuse, known[0]); assert.equal(r.jobs[1].key, 'R2');
+    process.env.SWEEP_SECONDS = '0.0001';
+    await assert.rejects(fresh.workday(c, () => true, known), /ran out of time/); assert.equal(asked.length, 2);
+  } finally { globalThis.fetch = real; delete process.env.SWEEP_SECONDS; }
+});

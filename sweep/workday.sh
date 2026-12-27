@@ -7,7 +7,8 @@ mkdir -p site/data
 git fetch -q --depth 1 origin data
 git show FETCH_HEAD:jobs.json > site/data/jobs.json
 
-ONLY_CLOUD=1 node sweep/sweep.mjs
+# The cloud allows ten minutes, so stop asking after seven and save what we have.
+SWEEP_SECONDS=420 ONLY_CLOUD=1 node sweep/sweep.mjs
 node -e '
 const fs = require("fs"), d = JSON.parse(fs.readFileSync("site/data/jobs.json"));
 const wd = new Set(JSON.parse(fs.readFileSync("companies.json")).companies.filter(c => c.ats === "workday" || c.cloud).map(c => c.name));
