@@ -152,14 +152,18 @@ async function workday(c, keep, known) {
   return { listed: seen.size, jobs };
 }
 
-async function eightfold(c, keep) {
+async function eightfold(c, keep, known = []) {
   const api = `https://${c.host}/api/apply/v2/jobs`;
   const page = start => json(`${api}?domain=${c.domain}&start=${start}&num=10`);
   const first = await page(0);
   const offs = []; for (let o = 10; o < Math.min(first.count, 1500); o += 10) offs.push(o);
   const seen = new Map();
   for (const j of [first, ...await pool(offs, 4, page)].flatMap(p => p.positions || [])) seen.set(j.id, j);
+  // Descriptions we already have don't need opening again, which keeps the number of requests low.
+  const have = new Map(known.map(j => [j.id.slice(j.id.indexOf(':') + 1), j]));
   const jobs = await details([...seen.values()].filter(j => keep(j.name)), async j => {
+    const old = have.get(String(j.ats_job_id || j.id));
+    if (old && old.title === j.name.replace(/\s+/g, ' ').trim()) return { reuse: old, seen: true };
     const d = await json(`${api}/${j.id}?domain=${c.domain}`);
     return { key: String(j.ats_job_id || j.id), title: j.name, url: j.canonicalPositionUrl, posted: isoDate(j.t_create),
       location: (j.locations?.length ? j.locations : [j.location]).map(l => l.replace(/,(?=\S)/g, ', ').replace(/, United States of America/, ', USA')).join('; ') + (j.work_location_option === 'remote' && !/remote/i.test(j.location) ? ' (Remote)' : ''),

@@ -1,0 +1,12 @@
+name: Publish after the cloud check
+# The cloud task saves its results to this branch. GitHub's own timer can run hours late, so start the update now.
+on:
+  push: { branches: [claude/workday-jobs] }
+permissions: { actions: write }
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: gh workflow run update.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env: { GH_TOKEN: '${{ github.token }}' }
