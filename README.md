@@ -1,6 +1,6 @@
 # Greenlight
 
-Finance-related jobs at entertainment companies, ranked for one person. Each morning it reads 54 companies' own careers sites. Your friend opens a link; there's nothing to install and no account to make.
+Finance-related jobs at entertainment companies, ranked for one person. Each morning it reads 56 companies' own careers sites. Your friend opens a link; there's nothing to install and no account to make.
 
 ## Try it on this Mac
 Double-click **Start Greenlight.command**.
@@ -29,4 +29,4 @@ Edit `companies.json`. `"star": true` makes a company a priority by default. For
 Claude Duet can read the new jobs each day and report the best ones. The message to paste is in [DUET.md](DUET.md).
 
 ## Keeping every company fresh
-GitHub checks most companies every morning. Nine use Workday, which refuses GitHub: Warner Bros. Discovery, Fox, Pixar, AMC Networks, CAA, Universal Music, Warner Music, iHeartMedia and Live Nation. A Claude cloud task runs `sweep/workday.sh` at about 4am Pacific to read those. Saving them starts the GitHub update, which publishes the site. GitHub's own timer runs again later as a backup. If the cloud task ever stops, double-click `Refresh Greenlight.command` at least once a week. After 7 days without either, their jobs drop off the site.
+GitHub checks most companies every morning. Ten use Workday, which refuses GitHub: Warner Bros. Discovery, Fox, Pixar, Versant, AMC Networks, CAA, Universal Music, Warner Music, iHeartMedia and Live Nation. A Claude cloud task runs `sweep/workday.sh` at about 4am Pacific to read those. Saving them starts the GitHub update, which publishes the site. GitHub's own timer runs again later as a backup. If the cloud task ever stops, double-click `Refresh Greenlight.command` at least once a week. After 7 days without either, their jobs drop off the site.

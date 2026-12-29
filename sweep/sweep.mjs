@@ -54,7 +54,7 @@ const results = await pool(companies, 8, async c => {
   try {
     const r = await SOURCES[c.ats](c, t => !!roleOf(t), mine);
     // A board that had plenty of jobs yesterday and none today is broken, not empty.
-    if (!r.listed && (!prev || prev.listed > 5)) throw new Error('no postings came back');
+    if (!r.listed && !r.empty && (!prev || prev.listed > 5)) throw new Error('no postings came back');
     const uniq = new Map();
     for (const j of r.jobs.map(j => finish(c, j)).filter(Boolean)) {
       const k = `${j.title}|${j.location}`; if (!uniq.has(k)) uniq.set(k, j);

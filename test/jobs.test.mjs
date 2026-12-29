@@ -190,3 +190,18 @@ test('a job can be ranked before its description arrives', () => {
   const m = scoreJob({ company: 'X', title: 'Analyst', role: 'fpa', level: 'mid', metros: [], posted: '2026-01-01' }, { ...DEFAULT_PREFS, skills: ['undefined'], avoid: ['undefined'] }, false);
   assert.ok(!m.why.some(w => /undefined/.test(w.text)));
 });
+test('Paylocity boards are read from their public page', async () => {
+  const { SOURCES } = await import('../sweep/sources.mjs'), real = globalThis.fetch;
+  const board = Jobs => new Response(`<script>window.pageData = ${JSON.stringify({ Jobs })};</script>`);
+  const list = [{ JobId: 7, JobTitle: 'Staff Accountant', LocationName: 'HQ', PublishedDate: '2026-12-23T14:36:16-06:00', JobLocation: { City: 'Burbank', State: 'CA', Country: 'USA' } }, { JobId: 8, JobTitle: 'Usher' }, { JobId: 9, JobTitle: 'Accountant', IsInternal: true }];
+  try {
+    globalThis.fetch = async u => u.includes('/All/') ? board(list) : new Response('<div class="job-preview-details"><p>Apply</p><p>Description</p><div><p>Base Salary: $70,000 - $80,000</p></div></div><div>footer</div>');
+    const r = await SOURCES.paylocity({ id: 'x' }, t => /accountant/i.test(t));
+    assert.equal(r.listed, 2); assert.equal(r.empty, false); assert.equal(r.jobs.length, 1);
+    assert.deepEqual([r.jobs[0].key, r.jobs[0].location, r.jobs[0].posted, r.jobs[0].desc], ['7', 'Burbank, CA', '2026-12-23', 'Base Salary: $70,000 - $80,000']);
+    globalThis.fetch = async () => board([]);
+    assert.equal((await SOURCES.paylocity({ id: 'x' }, () => true)).empty, true);
+    globalThis.fetch = async () => new Response('<h1>Sorry</h1>');
+    await assert.rejects(SOURCES.paylocity({ id: 'x' }, () => true), /unreadable/);
+  } finally { globalThis.fetch = real; }
+});

@@ -12,6 +12,8 @@
     {"name":"Lionsgate","group":"Studios & streaming","star":true,"ats":"sitemap","url":"https://jobs.lionsgate.com"},
     {"name":"A24","group":"Studios & streaming","star":true,"ats":"greenhouse","id":"a24"},
     {"name":"Pixar","group":"Studios & streaming","star":true,"ats":"workday","tenant":"pixar","dc":"wd501","site":"Pixar_External_Career_Site"},
+    {"name":"Versant","group":"Studios & streaming","ats":"workday","tenant":"versant","dc":"wd115","site":"careers-versantmedia"},
+    {"name":"Legendary","group":"Studios & streaming","ats":"paylocity","id":"07c8d9de-9e8b-43d7-a4ac-acfdf615588a"},
     {"name":"AMC Networks","group":"Studios & streaming","ats":"workday","tenant":"amcn","dc":"wd5","site":"amcnetworks"},
     {"name":"Roku","group":"Studios & streaming","ats":"greenhouse","id":"roku"},
     {"name":"Tubi","group":"Studios & streaming","ats":"greenhouse","id":"tubitv"},

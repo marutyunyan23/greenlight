@@ -304,4 +304,19 @@ async function page(c, keep) {
   return { listed: found.size, jobs, note: viaFirecrawl ? 'via Firecrawl' : undefined };
 }
 
-export const SOURCES = { greenhouse, lever, ashby, smartrecruiters, workday, eightfold, amazon, disney, sitemap, page };
+// Paylocity's job feed can come back empty while the public page has jobs, so this reads the page.
+async function paylocity(c, keep) {
+  const host = 'https://recruiting.paylocity.com/Recruiting/Jobs';
+  const data = JSON.parse((await html(`${host}/All/${c.id}`)).match(/window\.pageData\s*=\s*(\{.*\});/)?.[1] || 'null');
+  if (!Array.isArray(data?.Jobs)) throw new Error('unreadable job list');
+  const all = data.Jobs.filter(j => !j.IsInternal);
+  const jobs = await details(all.filter(j => keep(j.JobTitle)), async j => {
+    const url = `${host}/Details/${j.JobId}`, desc = toText(block(await html(url), /class="job-preview-details/)).replace(/^(Apply|Description)\n+(Description\n+)?/, ''), at = j.JobLocation || {};
+    if (!desc) throw new Error('unreadable job page');
+    return { key: String(j.JobId), title: j.JobTitle, url, posted: isoDate(j.PublishedDate), country: at.Country, team: j.HiringDepartment, desc,
+      location: ([at.City, at.State].filter(Boolean).join(', ') || j.LocationName || '') + (j.IsRemote && !/remote/i.test(j.LocationName) ? ' (Remote)' : '') };
+  });
+  return { listed: all.length, jobs, empty: !all.length }; // the page itself says there are no openings
+}
+
+export const SOURCES = { greenhouse, lever, ashby, smartrecruiters, workday, eightfold, amazon, disney, sitemap, page, paylocity };
