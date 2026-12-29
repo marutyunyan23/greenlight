@@ -28,6 +28,7 @@
     {"name":"Universal Music Group","group":"Music & audio","ats":"workday","tenant":"umusic","dc":"wd5","site":"UMGUS"},
     {"name":"Sony Music","group":"Music & audio","ats":"greenhouse","id":"sonymusicentertainment"},
     {"name":"Warner Music Group","group":"Music & audio","ats":"workday","tenant":"wmg","dc":"wd1","site":"WMGUS"},
+    {"name":"BMG / Concord","group":"Music & audio","ats":"sitemap","url":"https://jobsearch.createyourowncareer.com","path":"/BMG/job/"},
     {"name":"iHeartMedia","group":"Music & audio","ats":"workday","tenant":"iheartmedia","dc":"wd5","site":"External_iHM"},
     {"name":"SoundCloud","group":"Music & audio","ats":"greenhouse","id":"soundcloud71"},
     {"name":"Live Nation / Ticketmaster","group":"Live events & sports","ats":"workday","tenant":"livenation","dc":"wd503","site":"LNExternalSite"},

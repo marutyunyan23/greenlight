@@ -256,8 +256,9 @@ function readMicrodata(t) {
     desc: toText(block(t, /itemprop="description"/, 'span')) };
 }
 
+// `path` picks out one company where several share a careers site.
 async function sitemap(c, keep) {
-  const all = [...new Set(locs(await html(`${c.url}/sitemap.xml`)).filter(u => /\/job\//.test(u)))];
+  const all = [...new Set(locs(await html(`${c.url}/sitemap.xml`)).filter(u => u.includes(c.path || '/job/')))];
   const jobs = await details(all.filter(u => keep(slugTitle(u))), async url => {
     const t = await html(url), d = readLd(t) || readMicrodata(t);
     if (!d?.title) throw new Error('unreadable job page');

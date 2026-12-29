@@ -1,7 +1,7 @@
 // LinkedIn people searches and the interview-prep request. Both only build text; nothing is sent anywhere.
 
 // Names LinkedIn members actually use, where ours is a slash, an abbreviation or an everyday word.
-const ALSO = { 'Live Nation / Ticketmaster': ['Live Nation', 'Ticketmaster'], CAA: ['Creative Artists Agency', 'CAA'], Fox: ['Fox Corporation', 'Fox Entertainment', 'Fox Sports'], '2K': ['2K Games', '2K'], AEG: ['AEG', 'Anschutz Entertainment Group'], 'Take-Two': ['Take-Two Interactive', 'Take-Two'] };
+const ALSO = { 'BMG / Concord': ['BMG', 'Concord'], 'Live Nation / Ticketmaster': ['Live Nation', 'Ticketmaster'], CAA: ['Creative Artists Agency', 'CAA'], Fox: ['Fox Corporation', 'Fox Entertainment', 'Fox Sports'], '2K': ['2K Games', '2K'], AEG: ['AEG', 'Anschutz Entertainment Group'], 'Take-Two': ['Take-Two Interactive', 'Take-Two'] };
 const quote = s => `"${s.replace(/["“”]/g, '').trim()}"`;
 const people = (words, network) => `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(words)}${network ? `&network=${encodeURIComponent(JSON.stringify([network]))}` : ''}`;
 

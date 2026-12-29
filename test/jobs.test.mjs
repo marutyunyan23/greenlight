@@ -205,3 +205,15 @@ test('Paylocity boards are read from their public page', async () => {
     await assert.rejects(SOURCES.paylocity({ id: 'x' }, () => true), /unreadable/);
   } finally { globalThis.fetch = real; }
 });
+test('a shared careers site gives only the one company\'s jobs', async () => {
+  const { SOURCES } = await import('../sweep/sources.mjs'), real = globalThis.fetch, opened = [];
+  const loc = p => `<loc>https://shared.example${p}</loc>`;
+  globalThis.fetch = async u => {
+    if (u.endsWith('.xml')) return new Response(loc('/BMG/job/Nashville-Manager,-Royalty-Services/1/') + loc('/Other/job/Berlin-Royalty-Analyst/2/'));
+    opened.push(u); return new Response('<h1 itemprop="title">Manager, Royalty Services</h1>');
+  };
+  try {
+    const r = await SOURCES.sitemap({ url: 'https://shared.example', path: '/BMG/job/' }, () => true);
+    assert.equal(r.listed, 1); assert.deepEqual(opened, ['https://shared.example/BMG/job/Nashville-Manager,-Royalty-Services/1/']);
+  } finally { globalThis.fetch = real; }
+});
