@@ -158,3 +158,35 @@ test('Workday reuses jobs it already has, and stops when time is up', async () =
     await assert.rejects(fresh.workday(c, () => true, known), /ran out of time/); assert.equal(asked.length, 2);
   } finally { globalThis.fetch = real; delete process.env.SWEEP_SECONDS; }
 });
+test('single pay figures and odd wording', () => {
+  const p = t => { const r = payOf(t); return r && [r.min, r.max]; };
+  assert.deepEqual(payOf('The pay rate for this remote internship is $41.40 per hour.'), { min: 86112, max: 86112, hourly: [41.4, 41.4] });
+  assert.deepEqual(payOf('Compensation for this role is $19 an hour.').hourly, [19, 19]);
+  assert.deepEqual(payOf('The hourly rate for this internship is USD $54.23 It’s our policy').hourly, [54.23, 54.23]);
+  assert.deepEqual(p('The annual salary for this position is $172,994. Compensation packages vary'), [172994, 172994]);
+  assert.deepEqual(p('Pay Scale: $160, 000 - $190,000 Bonus'), [160000, 190000]);
+  assert.deepEqual(p('minimum base salary for this role is $105,000 per year; maximum base salary for this role is $160,000 per year.'), [105000, 160000]);
+  for (const t of ['travel and more (up to $720/year)', 'a salary bonus of $25,000', 'Our salary budget is $40,000', 'compensation up to $150,000', 'saves clients $50 per hour', 'compensation tied to $20 million in sales'])
+    assert.equal(payOf(t), null, t);
+});
+test('stored jobs are reopened after a week, a few at a time, and kept if that fails', async () => {
+  const { dueAgain, SOURCES } = await import('../sweep/sources.mjs?reopen');
+  const now = new Date('2026-12-29'), many = Array.from({ length: 15 }, (_, i) => ({ firstSeen: '2026-12-01', read: `2026-12-${String(i + 1).padStart(2, '0')}` }));
+  assert.deepEqual([...dueAgain([{ firstSeen: '2026-12-28' }, ...many], now)], many.slice(0, 3));
+  const c = { tenant: 'x', dc: 'wd1', site: 'S' }, job = n => ({ title: 'Finance Analyst', url: `https://x.wd1.myworkdayjobs.com/S/job/LA/A_R${n}`, firstSeen: '2020-01-01' });
+  const known = [job(1), job(2), { ...job(3), read: new Date().toISOString().slice(0, 10) }], real = globalThis.fetch, opened = [];
+  globalThis.fetch = async u => {
+    if (u.endsWith('/jobs')) return Response.json({ total: 3, jobPostings: [1, 2, 3].map(n => ({ title: 'Finance Analyst', externalPath: `/job/LA/A_R${n}` })) });
+    opened.push(u.slice(-2));
+    return u.endsWith('R2') ? new Response('', { status: 404 }) : Response.json({ jobPostingInfo: { jobReqId: 'R1', title: 'Finance Analyst', jobDescription: 'new pay' } });
+  };
+  try {
+    const { jobs } = await SOURCES.workday(c, () => true, known);
+    assert.deepEqual(opened.sort(), ['R1', 'R2']);
+    assert.equal(jobs[0].desc, 'new pay'); assert.equal(jobs[1].reuse, known[1]); assert.equal(jobs[2].reuse, known[2]);
+  } finally { globalThis.fetch = real; }
+});
+test('a job can be ranked before its description arrives', () => {
+  const m = scoreJob({ company: 'X', title: 'Analyst', role: 'fpa', level: 'mid', metros: [], posted: '2026-01-01' }, { ...DEFAULT_PREFS, skills: ['undefined'], avoid: ['undefined'] }, false);
+  assert.ok(!m.why.some(w => /undefined/.test(w.text)));
+});

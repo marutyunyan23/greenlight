@@ -11,6 +11,7 @@ export const isFresh = (j, today) => (j.posted && age(j.posted, today) <= 3) || 
 
 const pay = p => {
   if (!p) return 'not listed';
+  if (p.min === p.max) return p.hourly ? `$${p.hourly[0]} an hour` : `$${p.min.toLocaleString('en-US')} a year`;
   if (p.hourly) return `$${p.hourly.join(' to $')} an hour`;
   return `$${p.min.toLocaleString('en-US')} to $${p.max.toLocaleString('en-US')} a year`;
 };

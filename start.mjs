@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
 
 const site = fileURLToPath(new URL('site', import.meta.url)), port = +process.env.PORT || 4321, url = `http://localhost:${port}`;
-const age = await stat(join(site, 'data/jobs.json')).then(s => Date.now() - s.mtimeMs, () => Infinity);
+const age = await stat(join(site, 'data/list.json')).then(s => Date.now() - s.mtimeMs, () => Infinity);
 if (age > 20 * 36e5 && !process.env.NO_SWEEP) {
   console.log('Checking for new jobs. This takes about half a minute.\n');
   spawnSync(process.execPath, [fileURLToPath(new URL('sweep/sweep.mjs', import.meta.url))], { stdio: 'inherit' });

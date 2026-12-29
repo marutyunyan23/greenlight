@@ -1,4 +1,5 @@
-// Reads every company in companies.json and writes site/data/jobs.json.
+// Reads every company in companies.json and writes site/data: jobs.json is the full record the next sweep starts from,
+// list.json is the same without descriptions so the site opens fast, and desc.json holds the descriptions.
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { SOURCES, pool } from './sources.mjs';
 import { todayPage } from './today.mjs';
@@ -27,7 +28,7 @@ function finish(c, j) {
   if (j.reuse) {
     const o = j.reuse, role = roleOf(o.title), last = o.seen || o.firstSeen;
     if (!role || (!j.seen && Date.now() - new Date(last) > 21 * 864e5)) return null;
-    return { ...o, role, level: levelOf(o.title), skills: skillsIn(`${o.title}\n${o.desc}`), seen: j.seen ? today : last };
+    return { ...o, role, level: levelOf(o.title), pay: payOf(o.desc) || o.pay, skills: skillsIn(`${o.title}\n${o.desc}`), seen: j.seen ? today : last };
   }
   const title = j.title.replace(/\s+/g, ' ').trim(), role = roleOf(title);
   if (!role || !/^https:\/\//.test(j.url || '')) return null;
@@ -36,7 +37,7 @@ function finish(c, j) {
   const id = `${slug(c.name)}:${j.key}`;
   return { id, company: c.name, title, role, level: levelOf(title), location: tidyPlace(j.location || '') || 'See listing',
     metros: place.metros, remote: place.remote || /\bremote\b/i.test(title), url: j.url, posted: j.posted || null,
-    firstSeen: oldJobs.get(id)?.firstSeen || today, seen: today,
+    firstSeen: oldJobs.get(id)?.firstSeen || today, seen: today, read: today,
     late: oldJobs.has(id) ? oldJobs.get(id).late : oldCo.get(c.name)?.ok || undefined, pay: payOf(j.payText || '') || payOf(j.desc), team: j.team || undefined, skills: skillsIn(`${title}\n${j.desc}`), desc: j.desc.slice(0, 9000) };
 }
 
@@ -76,5 +77,7 @@ await mkdir(new URL('./', OUT), { recursive: true });
 const tmp = new URL('jobs.json.tmp', OUT);
 const list = { updated: new Date().toISOString(), companies: info, jobs };
 await writeFile(tmp, JSON.stringify(list));
+await writeFile(new URL('list.json', OUT), JSON.stringify({ ...list, jobs: jobs.map(({ desc, ...j }) => j) }));
+await writeFile(new URL('desc.json', OUT), JSON.stringify(Object.fromEntries(jobs.map(j => [j.id, j.desc]))));
 await writeFile(new URL('site/today.html', ROOT), todayPage(list));
 await rename(tmp, OUT);

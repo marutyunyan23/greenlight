@@ -25,7 +25,7 @@ const daysSince = d => Math.round((new Date(iso() + 'T12:00') - new Date(d + 'T1
 const ago = d => { const n = daysSince(d); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 14 ? `${n} days ago` : n < 60 ? `${Math.round(n / 7)} weeks ago` : `${Math.round(n / 30)} months ago`; };
 const nice = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const pay = p => !p ? null : p.hourly ? `$${p.hourly.join('–$')} an hour` : `$${Math.round(p.min / 1000)}k–$${Math.round(p.max / 1000)}k`;
+const pay = p => !p ? null : p.min === p.max ? (p.hourly ? `$${p.hourly[0]} an hour` : `$${Math.round(p.min / 1000)}k`) : p.hourly ? `$${p.hourly.join('–$')} an hour` : `$${Math.round(p.min / 1000)}k–$${Math.round(p.max / 1000)}k`;
 const roleName = id => ROLES.find(r => r.id === id)?.name || 'Other';
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : null;
 
@@ -62,6 +62,9 @@ addEventListener('storage', e => { if (e.key === KEY && e.newValue) { S = tidy(J
 
 // ---------- data ----------
 let D = { jobs: [], companies: [], updated: null }, byId = new Map(), weights = null;
+// Descriptions are most of the data, so they arrive just after the list.
+let descState = 'loading', descReady = Promise.resolve();
+const descOf = j => j.desc || (j.source ? '' : descState === 'loading' ? 'Loading the description…' : 'The description couldn’t be loaded. Open the listing to read it.');
 const stars = () => new Set(S.prefs.stars || D.companies.filter(c => c.star).map(c => c.name));
 const same = j => `${j.company}|${j.title}`.toLowerCase();
 // Jobs brought in from Indeed, minus any we already read from the company itself.
@@ -168,10 +171,11 @@ function jobDetail(m) {
         m.fit.missing.length ? h('p', {}, h('b', {}, 'It also asks for: '), m.fit.missing.join(', ')) : null,
         m.fit.missing.length ? h('p', { class: 'small soft' }, 'If you have any of these, add them to your résumé in your own words.') : null)
         : !S.resume ? h('p', { class: 'small soft', style: 'margin-top:10px' }, h('button', { class: 'link', onclick: () => go('prefs') }, 'Add your résumé'), ' to see how it lines up with this job.') : null),
-    h('div', { class: 'desc' }, j.desc));
+    h('div', { class: 'desc' }, descOf(j)));
 }
 
 async function copyPrompt(j) {
+  await descReady;
   const text = `I'm applying for the job below. ${S.resume ? 'My résumé is at the end.' : 'My résumé is attached or pasted after this message.'}
 
 1. Tell me honestly how well I fit, including the biggest gap.
@@ -197,6 +201,7 @@ function peopleDialog(company) {
     box, h('div', { class: 'end' }, h('button', { type: 'button', class: 'btn go', onclick: () => d.close() }, 'Done')));
 }
 async function copyInterview(a, notes) {
+  await descReady;
   const asks = skillsIn(`${a.title}\n${a.desc || ''}`), have = new Set(S.prefs.skills);
   const text = interviewPrompt(a, { has: asks.filter(s => have.has(s)), missing: asks.filter(s => !have.has(s)), resume: S.resume?.text, notes });
   const inside = [S.resume && 'your résumé', notes.trim() && 'your notes'].filter(Boolean).join(' and ');
@@ -366,6 +371,7 @@ function resumeBox() {
   return [box, msg];
 }
 async function secondOpinion() {
+  await descReady;
   const top = ranked().filter(m => !S.hidden[m.j.id] && !S.apps[m.j.id]).slice(0, 15);
   if (!top.length) return toast('No matches to compare yet.');
   const text = `Here are my résumé and ${top.length} job postings. Rank the jobs by how realistic and worthwhile each is for me, based only on what the résumé shows. For each, give one line on why and one on the biggest gap. Then name the three to apply to first, and any where I'm clearly over- or under-qualified.
@@ -373,13 +379,14 @@ async function secondOpinion() {
 MY RÉSUMÉ
 ${S.resume.text}
 
-${top.map(({ j }, i) => `JOB ${i + 1}: ${j.title} at ${j.company} (${j.location}${j.pay ? `, ${pay(j.pay)}` : ''})\n${j.desc.slice(0, 1800)}`).join('\n\n')}`;
+${top.map(({ j }, i) => `JOB ${i + 1}: ${j.title} at ${j.company} (${j.location}${j.pay ? `, ${pay(j.pay)}` : ''})\n${(j.desc || '').slice(0, 1800)}`).join('\n\n')}`;
   try { await navigator.clipboard.writeText(text); toast('Copied. Paste it into Claude.'); } catch { dialog('Copy this request', h('textarea', { rows: 12, readonly: true, value: text })); }
 }
 function viewPrefs() {
   const p = S.prefs, first = !p.ready;
   const count = h('span', {});
   const recount = () => { const r = ranked(); const s = r.filter(m => m.band === 'strong').length; count.textContent = r.length ? `${plural(r.length, 'job')} fit, ${s} strong` : 'No jobs fit yet. Try more places or levels.'; };
+  ui.recount = recount;
   const changed = () => { save(); recount(); };
   const chips = (opts, get, set) => { const box = h('div', { class: 'chips' }); const draw = () => box.replaceChildren(...opts().map(o => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(get().includes(o.id)), onclick: e => { const on = get().includes(o.id); set(on ? get().filter(x => x !== o.id) : [...get(), o.id]); changed(); const k = [...box.children].indexOf(e.currentTarget); draw(); box.children[k]?.focus(); } }, o.name, o.eg ? h('span', { class: 'soft small', style: 'font-weight:400' }, ` ${o.eg}`) : null))); draw(); return box; };
   const words = (key, suggest) => {
@@ -432,9 +439,20 @@ function restoreButton(label) {
 
 // ---------- start ----------
 try {
-  const r = await fetch('data/jobs.json', { cache: 'no-cache' });
-  if (!r.ok) throw new Error(r.status);
-  D = await r.json(); byId = new Map(D.jobs.map(j => [j.id, j]));
+  const read = async f => { const r = await fetch(`data/${f}.json`, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); return r.json(); };
+  const descs = read('desc'); descs.catch(() => {}); // both start now; a failure here is handled below
+  D = await read('list'); byId = new Map(D.jobs.map(j => [j.id, j]));
+  descReady = descs.then(all => {
+    for (const j of D.jobs) j.desc = all[j.id] || '';
+    descState = 'ready';
+    // Fill in jobs saved in the moment before descriptions arrived, so they outlive the listing.
+    let filled = false;
+    for (const [id, a] of Object.entries(S.apps)) if (!a.desc && byId.get(id)?.desc) { a.desc = byId.get(id).desc; filled = true; }
+    if (filled) save();
+  }, e => { console.error(e); descState = 'failed'; }).then(() => {
+    // Typed-in skills and words to avoid are looked up in descriptions, so rank again.
+    if (!S.prefs.ready || ui.tab === 'prefs') ui.recount?.(); else if (ui.tab === 'matches') ui.redraw?.();
+  });
   render();
 } catch (e) {
   console.error(e);

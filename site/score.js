@@ -44,7 +44,7 @@ export function scoreJob(job, p, starred, { weigh = null, now = Date.now() } = {
   else add(part(M.level, gap ? 0.5 : 1), M.level, gap ? 'One step away from your level' : 'Right at your level');
   add(part(M.company, starred ? 1 : 0.4), M.company, starred ? `${job.company} is a priority company` : `${job.company} isn’t starred as a priority`);
 
-  const text = job.title + ' ' + job.desc;
+  const text = `${job.title} ${job.desc || ''}`;
   const hits = p.skills.filter(s => mentions(job, text, s));
   let fit = null;
   if (weigh) {
@@ -62,7 +62,7 @@ export function scoreJob(job, p, starred, { weigh = null, now = Date.now() } = {
   else if (age <= 21) add(part(M.fresh, 0.6), M.fresh, 'Posted in the last three weeks');
   else if (age <= 45) add(part(M.fresh, 0.3), M.fresh, 'Posted over three weeks ago');
   else add(0, M.fresh, 'Posted a while ago, so it may be nearly filled');
-  const bad = p.avoid.filter(w => hasWord(job.desc, w));
+  const bad = p.avoid.filter(w => hasWord(job.desc || '', w));
   if (bad.length) add(-15, 0, `Mentions ${bad.join(', ')}, which you’d rather avoid`);
   if (p.minPay && job.pay && job.pay.max < p.minPay) add(-15, 0, 'Pays below your minimum');
 

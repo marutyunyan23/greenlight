@@ -1,6 +1,6 @@
 # Greenlight
 
-Finance-related jobs at entertainment companies, ranked for one person. Each morning it reads 42 companies' own careers sites. Your friend opens a link; there's nothing to install and no account to make.
+Finance-related jobs at entertainment companies, ranked for one person. Each morning it reads 54 companies' own careers sites. Your friend opens a link; there's nothing to install and no account to make.
 
 ## Try it on this Mac
 Double-click **Start Greenlight.command**.

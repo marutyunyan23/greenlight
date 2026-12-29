@@ -115,6 +115,17 @@ async function smartrecruiters(c, keep) {
   return { listed: all.length, jobs };
 }
 
+// Jobs we already have are reused so each site gets few requests, but reopened once a week old, at most a few a day,
+// because employers change pay, places and wording without changing the title.
+const WEEK = 7 * 864e5, REOPEN = 3; // kept low because Workday slows us down, and the cloud run has seven minutes
+export const dueAgain = (known, now = Date.now()) => new Set(known.filter(j => now - new Date(j.read || j.firstSeen) >= WEEK)
+  .sort((a, b) => (a.read || a.firstSeen).localeCompare(b.read || b.firstSeen)).slice(0, REOPEN));
+async function reuseOr(old, due, open) {
+  const kept = { reuse: old, seen: true };
+  if (!due.has(old)) return kept;
+  try { return await open(); } catch { return kept; } // the listing is still up, so a failed look costs nothing
+}
+
 const tail = u => safeDecode(u).split('/').filter(Boolean).pop();
 const workdayDetail = async (base, path) => {
   const { jobPostingInfo: d } = await json(base + path, { headers: { accept: 'application/json' } });
@@ -154,10 +165,11 @@ async function workday(c, keep, known = []) {
   const seen = new Map();
   for (const j of [first, ...rest].flatMap(p => p.jobPostings || [])) if (j.externalPath) seen.set(j.externalPath, j);
   // Only open jobs we don't already have.
-  const have = new Map(known.map(j => [tail(j.url), j]));
+  const have = new Map(known.map(j => [tail(j.url), j])), due = dueAgain(known);
   const jobs = await details([...seen.values()].filter(j => keep(j.title)), async j => {
     const old = have.get(tail(j.externalPath));
-    return old && old.title === j.title.replace(/\s+/g, ' ').trim() ? { reuse: old, seen: true } : workdayDetail(base, j.externalPath);
+    const open = () => workdayDetail(base, j.externalPath);
+    return old && old.title === j.title.replace(/\s+/g, ' ').trim() ? reuseOr(old, due, open) : open();
   });
   return { listed: seen.size, jobs };
 }
@@ -170,14 +182,16 @@ async function eightfold(c, keep, known = []) {
   const seen = new Map();
   for (const j of [first, ...await pool(offs, 4, page)].flatMap(p => p.positions || [])) seen.set(j.id, j);
   // Descriptions we already have don't need opening again, which keeps the number of requests low.
-  const have = new Map(known.map(j => [j.id.slice(j.id.indexOf(':') + 1), j]));
+  const have = new Map(known.map(j => [j.id.slice(j.id.indexOf(':') + 1), j])), due = dueAgain(known);
   const jobs = await details([...seen.values()].filter(j => keep(j.name)), async j => {
     const old = have.get(String(j.ats_job_id || j.id));
-    if (old && old.title === j.name.replace(/\s+/g, ' ').trim()) return { reuse: old, seen: true };
-    const d = await json(`${api}/${j.id}?domain=${c.domain}`);
-    return { key: String(j.ats_job_id || j.id), title: j.name, url: j.canonicalPositionUrl, posted: isoDate(j.t_create),
-      location: (j.locations?.length ? j.locations : [j.location]).map(l => l.replace(/,(?=\S)/g, ', ').replace(/, United States of America/, ', USA')).join('; ') + (j.work_location_option === 'remote' && !/remote/i.test(j.location) ? ' (Remote)' : ''),
-      desc: toText(d.job_description) };
+    const open = async () => {
+      const d = await json(`${api}/${j.id}?domain=${c.domain}`);
+      return { key: String(j.ats_job_id || j.id), title: j.name, url: j.canonicalPositionUrl, posted: isoDate(j.t_create),
+        location: (j.locations?.length ? j.locations : [j.location]).map(l => l.replace(/,(?=\S)/g, ', ').replace(/, United States of America/, ', USA')).join('; ') + (j.work_location_option === 'remote' && !/remote/i.test(j.location) ? ' (Remote)' : ''),
+        desc: toText(d.job_description) };
+    };
+    return old && old.title === j.name.replace(/\s+/g, ' ').trim() ? reuseOr(old, due, open) : open();
   });
   return { listed: seen.size, jobs };
 }
