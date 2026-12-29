@@ -21,7 +21,7 @@ test('real titles land in the right kind of role', () => {
 });
 test('lookalikes are left out', () => {
   for (const t of ['Account Executive, Ad Sales', 'Software Engineer 5 - Ads Finance', 'Box Office Ticket Seller- Observatory North Park', 'Box Office Attendant',
-    'Counsel, Business & Legal Affairs', 'Writer, Personal Finance', 'Sr Cyber Event Analyst', 'Creative Assistant', 'Senior Account Manager', 'Social Media Analyst',
+    'Counsel, Business & Legal Affairs', 'Writer, Personal Finance', 'Sr Cyber Event Analyst', 'Creative Assistant', 'Senior Account Manager', 'Social Media Analyst', 'Equity Analyst Reporter, CNBC',
     'Product Manager, Ads (Billing and Finance)', 'Usher']) assert.equal(roleOf(t), null, t);
 });
 test('levels', () => {
